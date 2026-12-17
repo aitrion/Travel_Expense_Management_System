@@ -1,6 +1,7 @@
 import "server-only";
 
 import mongoose from "mongoose";
+import { UPI_ID_PATTERN } from "@/types/profile";
 
 export interface User {
   name: string;
@@ -8,6 +9,10 @@ export interface User {
   passwordHash: string;
   avatar?: string;
   isEmailVerified: boolean;
+  mobileNumber?: string;
+  isPhoneVerified: boolean;
+  upiId?: string;
+  paymentVisibility: "trip_members" | "receiving_only";
   createdAt: Date;
   updatedAt: Date;
 }
@@ -36,6 +41,27 @@ const UserSchema = new mongoose.Schema<User>(
     isEmailVerified: {
       type: Boolean,
       default: false,
+    },
+    mobileNumber: {
+      type: String,
+      trim: true,
+    },
+    isPhoneVerified: {
+      type: Boolean,
+      default: false,
+    },
+    upiId: {
+      type: String,
+      trim: true,
+      match: [
+        UPI_ID_PATTERN,
+        "Please provide a valid UPI ID.",
+      ],
+    },
+    paymentVisibility: {
+      type: String,
+      enum: ["trip_members", "receiving_only"],
+      default: "receiving_only",
     },
   },
   { timestamps: true },

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import LogoutButton from "@/components/auth/LogoutButton";
 import { requireAuthenticatedUser } from "@/lib/auth-session";
 
@@ -17,7 +18,15 @@ export default async function DashboardPage() {
             </span>
             Travel Expenses
           </a>
-          <LogoutButton />
+          <div className="flex items-center gap-3">
+            <Link
+              href="/profile"
+              className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            >
+              Profile
+            </Link>
+            <LogoutButton />
+          </div>
         </div>
       </header>
       <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">

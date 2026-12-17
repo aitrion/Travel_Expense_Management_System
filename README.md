@@ -47,6 +47,15 @@ npm run lint
 npm run build
 ```
 
+## Profile and payment information
+
+The protected profile page uses international-format mobile numbers and
+HTTPS-only profile photo URLs; direct photo uploads are not configured. UPI
+QR codes and payment links are generated from the saved UPI ID. Access to
+another trip member's payment information is restricted by active trip
+membership and the recipient's visibility setting. UPI links do not confirm
+payment completion.
+
 ## Getting Started
 
 First, run the development server:
