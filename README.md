@@ -1,5 +1,52 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Authentication setup
+
+Authentication uses NextAuth Credentials with JWT sessions, the existing
+MongoDB `User` model, bcrypt password hashes, and Resend email OTP verification
+for newly registered accounts.
+
+Add these values to the root `.env.local` file (which is ignored by Git):
+
+```env
+MONGODB_URI=mongodb+srv://<username>:<password>@<cluster>/<database>
+NEXTAUTH_URL=http://localhost:3000
+NEXTAUTH_SECRET=<random-secret-value>
+RESEND_API_KEY=<resend-api-key>
+EMAIL_FROM=onboarding@resend.dev
+```
+
+New accounts can sign in only after email verification. OTPs expire after 10
+minutes, allow five incorrect attempts, and can be resent once per 60 seconds.
+
+Generate a secret locally and keep it private:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+```
+
+Install dependencies and run the development server:
+
+```bash
+npm install
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000). Visitors are sent to the
+login page; create an account at `/register`. Authenticated pages belong under
+`src/app/(protected)/` so the server-side route-group guard applies. Any
+future API route that accesses user data must also call
+`getAuthenticatedUser()` from `src/lib/auth-session.ts` and reject requests
+without a session.
+
+Run the project checks with:
+
+```bash
+npx tsc --noEmit
+npm run lint
+npm run build
+```
+
 ## Getting Started
 
 First, run the development server:
