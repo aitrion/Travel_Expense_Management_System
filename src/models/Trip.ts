@@ -1,8 +1,9 @@
 import "server-only";
 
 import mongoose from "mongoose";
+import { isSupportedCurrency } from "@/lib/currencies";
 
-export type TripStatus = "upcoming" | "ongoing" | "completed";
+export type TripStatus = "upcoming" | "ongoing" | "completed" | "cancelled";
 
 export interface Trip {
   name: string;
@@ -13,6 +14,7 @@ export interface Trip {
   currency: string;
   createdBy: mongoose.Types.ObjectId;
   status: TripStatus;
+  archivedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -30,6 +32,7 @@ const TripSchema = new mongoose.Schema<Trip>(
     location: {
       type: String,
       trim: true,
+      required: [true, "Destination is required."],
     },
     startDate: {
       type: Date,
@@ -43,6 +46,10 @@ const TripSchema = new mongoose.Schema<Trip>(
       type: String,
       required: true,
       default: "INR",
+      validate: {
+        validator: isSupportedCurrency,
+        message: "Currency must be a supported ISO currency code.",
+      },
     },
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
@@ -51,8 +58,12 @@ const TripSchema = new mongoose.Schema<Trip>(
     },
     status: {
       type: String,
-      enum: ["upcoming", "ongoing", "completed"],
+      enum: ["upcoming", "ongoing", "completed", "cancelled"],
       default: "upcoming",
+    },
+    archivedAt: {
+      type: Date,
+      default: null,
     },
   },
   { timestamps: true },
