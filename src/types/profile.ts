@@ -1,4 +1,7 @@
-export type PaymentVisibility = "trip_members" | "receiving_only";
+export type PaymentVisibility =
+  | "private"
+  | "trip_members"
+  | "receiving_only";
 
 export const UPI_ID_PATTERN =
   /^(?=.{3,320}$)[A-Za-z0-9](?:[A-Za-z0-9_-]|\.(?=[A-Za-z0-9_-])){0,255}@[A-Za-z0-9]{1,64}(?:[.-][A-Za-z0-9]{1,63})*$/;

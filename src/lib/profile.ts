@@ -48,6 +48,8 @@ export function createUpiPaymentUri(
 export async function serializeProfile(
   user: User,
 ): Promise<{ profile: ProfileData; payment: ProfilePaymentData }> {
+  const upiId =
+    user.upiId && UPI_ID_PATTERN.test(user.upiId) ? user.upiId : null;
   const profile: ProfileData = {
     name: user.name,
     email: user.email,
@@ -55,12 +57,12 @@ export async function serializeProfile(
     mobileNumber: user.mobileNumber ?? null,
     isPhoneVerified: user.isPhoneVerified ?? false,
     avatar: getSafeAvatarUrl(user.avatar),
-    upiId: user.upiId ?? null,
+    upiId,
     paymentVisibility: user.paymentVisibility ?? "receiving_only",
   };
 
-  const paymentUri = profile.upiId
-    ? createUpiPaymentUri(profile.upiId, profile.name)
+  const paymentUri = upiId
+    ? createUpiPaymentUri(upiId, profile.name)
     : null;
   const qrCodeDataUrl = paymentUri
     ? await QRCode.toDataURL(paymentUri, {

@@ -34,7 +34,7 @@ const ExpenseSplitSchema = new mongoose.Schema<ExpenseSplit>(
     shareAmount: {
       type: Number,
       required: [true, "Share amount is required."],
-      min: [1, "Share amount must be a positive number of paise."],
+      min: [0, "Share amount cannot be negative."],
       validate: {
         validator: Number.isInteger,
         message: "Share amount must be an integer number of paise.",
@@ -70,6 +70,7 @@ ExpenseSplitSchema.pre(
 
 ExpenseSplitSchema.index({ expense: 1, user: 1 }, { unique: true });
 ExpenseSplitSchema.index({ trip: 1 });
+ExpenseSplitSchema.index({ trip: 1, user: 1, expense: 1 });
 ExpenseSplitSchema.index({ user: 1 });
 
 const ExpenseSplitModel =

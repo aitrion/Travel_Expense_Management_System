@@ -14,7 +14,8 @@ export interface Expense {
   trip: mongoose.Types.ObjectId;
   paidBy: mongoose.Types.ObjectId;
   createdBy: mongoose.Types.ObjectId;
-  description: string;
+  title: string;
+  description?: string;
   amount: number;
   category: ExpenseCategory;
   date: Date;
@@ -42,11 +43,17 @@ const ExpenseSchema = new mongoose.Schema<Expense>(
       ref: "User",
       required: [true, "Expense creator is required."],
     },
+    title: {
+      type: String,
+      required: [true, "Expense title is required."],
+      trim: true,
+      minlength: [1, "Expense title cannot be empty."],
+      maxlength: [120, "Expense title cannot exceed 120 characters."],
+    },
     description: {
       type: String,
-      required: [true, "Description is required."],
       trim: true,
-      minlength: [1, "Description cannot be empty."],
+      maxlength: [1000, "Description cannot exceed 1000 characters."],
     },
     amount: {
       type: Number,
@@ -86,6 +93,7 @@ const ExpenseSchema = new mongoose.Schema<Expense>(
 );
 
 ExpenseSchema.index({ trip: 1, date: -1 });
+ExpenseSchema.index({ trip: 1, category: 1, date: -1 });
 ExpenseSchema.index({ paidBy: 1 });
 ExpenseSchema.index({ date: -1 });
 

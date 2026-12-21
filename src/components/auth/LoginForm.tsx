@@ -6,7 +6,15 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import PasswordField from "@/components/auth/PasswordField";
 
-export default function LoginForm() {
+export default function LoginForm({
+  callbackUrl = "/dashboard",
+  invitationToken,
+  invitationEmail,
+}: {
+  callbackUrl?: string;
+  invitationToken?: string | null;
+  invitationEmail?: string | null;
+}) {
   const router = useRouter();
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -22,7 +30,7 @@ export default function LoginForm() {
         email: formData.get("email")?.toString() ?? "",
         password: formData.get("password")?.toString() ?? "",
         redirect: false,
-        callbackUrl: "/dashboard",
+        callbackUrl,
       });
 
       if (!result || result.error) {
@@ -31,7 +39,7 @@ export default function LoginForm() {
         return;
       }
 
-      router.replace("/dashboard");
+      router.replace(callbackUrl);
       router.refresh();
     } catch {
       setError("We could not sign you in right now. Please try again.");
@@ -63,6 +71,7 @@ export default function LoginForm() {
           autoComplete="email"
           required
           maxLength={254}
+          defaultValue={invitationEmail ?? ""}
           placeholder="you@example.com"
           className="h-12 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
         />
@@ -90,7 +99,15 @@ export default function LoginForm() {
       <p className="text-center text-sm text-slate-600">
         New to Travel Expenses?{" "}
         <Link
-          href="/register"
+          href={
+            invitationToken
+              ? `/register?invite=${invitationToken}${
+                  invitationEmail
+                    ? `&email=${encodeURIComponent(invitationEmail)}`
+                    : ""
+                }`
+              : "/register"
+          }
           className="font-semibold text-indigo-700 hover:text-indigo-800"
         >
           Create an account

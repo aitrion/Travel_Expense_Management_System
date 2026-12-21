@@ -2,7 +2,7 @@ import "server-only";
 
 import { randomInt } from "node:crypto";
 import bcrypt from "bcryptjs";
-import { Resend } from "resend";
+import { sendEmail } from "@/lib/email";
 import EmailVerificationModel from "@/models/EmailVerification";
 
 export const EMAIL_OTP_EXPIRY_SECONDS = 10 * 60;
@@ -57,14 +57,6 @@ async function deliverVerificationEmail(
   recipient: VerificationRecipient,
   otp: string,
 ): Promise<void> {
-  const apiKey = process.env.RESEND_API_KEY?.trim();
-  const from = process.env.EMAIL_FROM?.trim();
-
-  if (!apiKey || !from) {
-    throw new VerificationEmailDeliveryError();
-  }
-
-  const resend = new Resend(apiKey);
   const escapedName = escapeHtml(recipient.name);
   const html = `
     <div style="background:#f8fafc;padding:40px 16px;font-family:Arial,sans-serif;color:#0f172a">
@@ -80,17 +72,12 @@ async function deliverVerificationEmail(
   `;
 
   try {
-    const { error } = await resend.emails.send({
-      from,
+    await sendEmail({
       to: recipient.email,
       subject: "Verify your Travel Expenses account",
       html,
       text: `Hi ${recipient.name}, your Travel Expenses verification code is ${otp}. It expires in 10 minutes. Do not share this code.`,
     });
-
-    if (error) {
-      throw new VerificationEmailDeliveryError();
-    }
   } catch {
     throw new VerificationEmailDeliveryError();
   }

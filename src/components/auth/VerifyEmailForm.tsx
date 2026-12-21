@@ -19,14 +19,19 @@ function maskEmail(email: string): string {
 export default function VerifyEmailForm({
   initialResendSeconds,
   initialDeliveryFailed,
+  initialInvitationToken,
 }: {
   initialResendSeconds: number;
   initialDeliveryFailed: boolean;
+  initialInvitationToken?: string | null;
 }) {
   const [email, setEmail] = useState("");
   const [maskedEmail, setMaskedEmail] = useState("");
   const [emailInput, setEmailInput] = useState("");
   const [emailLoaded, setEmailLoaded] = useState(false);
+  const [invitationToken, setInvitationToken] = useState(
+    initialInvitationToken ?? "",
+  );
   const [otp, setOtp] = useState("");
   const [error, setError] = useState(
     initialDeliveryFailed
@@ -55,6 +60,17 @@ export default function VerifyEmailForm({
           setEmail(pendingEmail);
           setMaskedEmail(maskEmail(pendingEmail));
         }
+        const pendingInvitationToken = initialInvitationToken
+          ? null
+          : window.sessionStorage
+              .getItem("pendingInvitationToken")
+              ?.trim();
+        if (
+          pendingInvitationToken &&
+          /^[A-Za-z0-9_-]{43}$/.test(pendingInvitationToken)
+        ) {
+          setInvitationToken(pendingInvitationToken);
+        }
       } catch {
         setEmail("");
       }
@@ -63,7 +79,7 @@ export default function VerifyEmailForm({
     }, 0);
 
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [initialInvitationToken]);
 
   useEffect(() => {
     if (resendSeconds <= 0) {
@@ -109,6 +125,19 @@ export default function VerifyEmailForm({
       setIsVerifying(false);
     }
   }
+
+  const loginHref = invitationToken
+    ? `/login?${new URLSearchParams({
+        callbackUrl: `/invitations/accept/${invitationToken}`,
+        ...(email ? { email } : {}),
+      }).toString()}`
+    : "/login";
+  const registerHref = invitationToken
+    ? `/register?${new URLSearchParams({
+        invite: invitationToken,
+        ...(email ? { email } : {}),
+      }).toString()}`
+    : "/register";
 
   function handleEmailSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -180,7 +209,7 @@ export default function VerifyEmailForm({
           {status}
         </p>
         <Link
-          href="/login"
+          href={loginHref}
           className="flex h-12 w-full items-center justify-center rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white transition hover:bg-indigo-700"
         >
           Continue to sign in
@@ -242,7 +271,7 @@ export default function VerifyEmailForm({
         </button>
         <p className="text-center text-sm text-slate-600">
           <Link
-            href="/register"
+            href={registerHref}
             className="font-semibold text-indigo-700 hover:text-indigo-800"
           >
             Back to registration
@@ -324,7 +353,7 @@ export default function VerifyEmailForm({
         <p className="mt-3 text-sm text-slate-600">
           Already verified?{" "}
           <Link
-            href="/login"
+            href={loginHref}
             className="font-semibold text-indigo-700 hover:text-indigo-800"
           >
             Return to login

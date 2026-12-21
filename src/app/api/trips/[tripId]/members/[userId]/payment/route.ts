@@ -4,6 +4,7 @@ import QRCode from "qrcode";
 import { getAuthenticatedUser } from "@/lib/auth-session";
 import { connectToDatabase } from "@/lib/mongodb";
 import { createUpiPaymentUri, UPI_ID_PATTERN } from "@/lib/profile";
+import { getTripMemberPaymentVisibility } from "@/lib/trip-payment-privacy";
 import SettlementModel from "@/models/Settlement";
 import TripMemberModel from "@/models/TripMember";
 import TripModel from "@/models/Trip";
@@ -49,19 +50,27 @@ export async function GET(
 
     const [trip, requesterMembership, recipientMembership, recipient] =
       await Promise.all([
-        TripModel.findById(tripId).select("currency").exec(),
+        TripModel.findOne({
+          _id: tripId,
+          status: { $ne: "cancelled" },
+          $or: [{ archivedAt: null }, { archivedAt: { $exists: false } }],
+        })
+          .select("currency")
+          .exec(),
         TripMemberModel.exists({
           trip: tripId,
           user: sessionUser.id,
           status: "active",
         }),
-        TripMemberModel.exists({
+        TripMemberModel.findOne({
           trip: tripId,
           user: userId,
           status: "active",
-        }),
+        })
+          .select("_id user paymentVisibility")
+          .exec(),
         UserModel.findById(userId)
-          .select("name upiId paymentVisibility")
+          .select("name upiId")
           .exec(),
       ]);
 
@@ -70,7 +79,11 @@ export async function GET(
     }
 
     const paymentVisibility =
-      recipient.paymentVisibility ?? "receiving_only";
+      await getTripMemberPaymentVisibility(recipientMembership);
+    if (!paymentVisibility || paymentVisibility === "private") {
+      return jsonResponse({ error: "Payment information not found." }, 404);
+    }
+
     if (!recipient.upiId || !UPI_ID_PATTERN.test(recipient.upiId)) {
       return jsonResponse({ error: "Payment information not found." }, 404);
     }

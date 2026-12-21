@@ -1,6 +1,7 @@
 import "server-only";
 
 import mongoose from "mongoose";
+import type { TripPaymentVisibility } from "@/types/trip";
 
 export type TripMemberRole = "admin" | "member";
 export type TripMemberStatus = "active" | "removed";
@@ -10,6 +11,7 @@ export interface TripMember {
   user: mongoose.Types.ObjectId;
   role: TripMemberRole;
   canAddExpenses: boolean;
+  paymentVisibility?: TripPaymentVisibility;
   joinedAt: Date;
   status: TripMemberStatus;
   createdAt: Date;
@@ -36,6 +38,10 @@ const TripMemberSchema = new mongoose.Schema<TripMember>(
     canAddExpenses: {
       type: Boolean,
       default: true,
+    },
+    paymentVisibility: {
+      type: String,
+      enum: ["private", "trip_members", "receiving_only"],
     },
     joinedAt: {
       type: Date,

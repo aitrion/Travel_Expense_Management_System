@@ -7,9 +7,15 @@ export default async function VerifyEmailPage({
   searchParams: Promise<{
     delivery?: string;
     resendIn?: string;
+    invite?: string | string[];
   }>;
 }) {
   const params = await searchParams;
+  const invitationToken =
+    typeof params.invite === "string" &&
+    /^[A-Za-z0-9_-]{43}$/.test(params.invite)
+      ? params.invite
+      : null;
   const parsedCooldown = Number.parseInt(params.resendIn ?? "60", 10);
   const initialResendSeconds =
     params.delivery === "failed"
@@ -26,6 +32,7 @@ export default async function VerifyEmailPage({
       <VerifyEmailForm
         initialResendSeconds={initialResendSeconds}
         initialDeliveryFailed={params.delivery === "failed"}
+        initialInvitationToken={invitationToken}
       />
     </AuthShell>
   );

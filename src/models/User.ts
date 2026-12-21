@@ -2,17 +2,19 @@ import "server-only";
 
 import mongoose from "mongoose";
 import { UPI_ID_PATTERN } from "@/types/profile";
+import type { PaymentVisibility } from "@/types/profile";
 
 export interface User {
   name: string;
   email: string;
   passwordHash: string;
   avatar?: string;
+  avatarStorageId?: string;
   isEmailVerified: boolean;
   mobileNumber?: string;
   isPhoneVerified: boolean;
   upiId?: string;
-  paymentVisibility: "trip_members" | "receiving_only";
+  paymentVisibility: PaymentVisibility;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -38,6 +40,10 @@ const UserSchema = new mongoose.Schema<User>(
     avatar: {
       type: String,
     },
+    avatarStorageId: {
+      type: String,
+      select: false,
+    },
     isEmailVerified: {
       type: Boolean,
       default: false,
@@ -60,7 +66,7 @@ const UserSchema = new mongoose.Schema<User>(
     },
     paymentVisibility: {
       type: String,
-      enum: ["trip_members", "receiving_only"],
+      enum: ["private", "trip_members", "receiving_only"],
       default: "receiving_only",
     },
   },
