@@ -11,6 +11,8 @@ export type InvitationStatus =
 export interface Invitation {
   trip: mongoose.Types.ObjectId;
   invitedBy: mongoose.Types.ObjectId;
+  email: string;
+  message?: string;
   tokenHash: string;
   expiresAt: Date;
   status: InvitationStatus;
@@ -31,6 +33,19 @@ const InvitationSchema = new mongoose.Schema<Invitation>(
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
       required: [true, "Inviter is required."],
+    },
+    email: {
+      type: String,
+      required: [true, "Invitee email is required."],
+      trim: true,
+      lowercase: true,
+      maxlength: 254,
+      match: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Please provide a valid email."],
+    },
+    message: {
+      type: String,
+      trim: true,
+      maxlength: 500,
     },
     tokenHash: {
       type: String,
@@ -73,6 +88,16 @@ InvitationSchema.index({ tokenHash: 1 }, { unique: true });
 InvitationSchema.index({ trip: 1 });
 InvitationSchema.index({ invitedBy: 1 });
 InvitationSchema.index({ expiresAt: 1 });
+InvitationSchema.index(
+  { trip: 1, email: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      status: "pending",
+      email: { $type: "string" },
+    },
+  },
+);
 
 const InvitationModel =
   mongoose.models.Invitation ||
