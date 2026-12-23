@@ -23,6 +23,13 @@ export interface MemberExpenseTotals {
   netPosition: number;
 }
 
+export interface SettlementAdjustment {
+  fromUser: string;
+  toUser: string;
+  amount: number;
+  status: "pending" | "completed" | "cancelled" | "rejected";
+}
+
 export interface TripExpenseSummary {
   totalExpenses: number;
   totalPaid: number;
@@ -30,6 +37,32 @@ export interface TripExpenseSummary {
   categoryTotals: Record<TripExpenseCategory, number>;
   paidByPayer: { userId: string; amount: number }[];
   members: MemberExpenseTotals[];
+}
+
+export function applySettlementAdjustments<
+  T extends { userId: string; netPosition: number },
+>(
+  members: T[],
+  settlements: SettlementAdjustment[],
+): (T & { adjustedNetPosition: number })[] {
+  const adjustments = new Map(members.map((member) => [member.userId, 0]));
+  for (const settlement of settlements) {
+    if (settlement.status !== "completed") continue;
+    adjustments.set(
+      settlement.fromUser,
+      (adjustments.get(settlement.fromUser) ?? 0) + settlement.amount,
+    );
+    adjustments.set(
+      settlement.toUser,
+      (adjustments.get(settlement.toUser) ?? 0) - settlement.amount,
+    );
+  }
+
+  return members.map((member) => ({
+    ...member,
+    adjustedNetPosition:
+      member.netPosition + (adjustments.get(member.userId) ?? 0),
+  }));
 }
 
 export function calculateTripExpenseSummary(

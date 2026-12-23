@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import TripSettlements from "@/components/trips/TripSettlements";
 import {
   calculateCustomShares,
   calculateEqualShares,
@@ -21,6 +22,7 @@ type ExpenseMember = {
   totalPaid: number;
   totalShare: number;
   netPosition: number;
+  adjustedNetPosition: number;
   participatedExpenseCount: number;
   categoryShares: Record<Category, number>;
   history: {
@@ -74,6 +76,8 @@ type Props = {
   isAdmin: boolean;
   canAddExpenses: boolean;
   canChangeExpenses: boolean;
+  canChangeSettlements: boolean;
+  isFinalSettlement: boolean;
 };
 
 const CATEGORIES: { value: Category; label: string }[] = [
@@ -111,6 +115,8 @@ export default function TripExpenses({
   isAdmin,
   canAddExpenses,
   canChangeExpenses,
+  canChangeSettlements,
+  isFinalSettlement,
 }: Props) {
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [members, setMembers] = useState<ExpenseMember[]>([]);
@@ -131,6 +137,8 @@ export default function TripExpenses({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busyId, setBusyId] = useState("");
+  const expenseFormRef = useRef<HTMLDivElement>(null);
+  const editingExpenseId = editingExpense?.id;
 
   useEffect(() => {
     let active = true;
@@ -184,6 +192,15 @@ export default function TripExpenses({
       active = false;
     };
   }, [tripId, category, payer, from, to, search, refreshVersion]);
+
+  useEffect(() => {
+    if (showForm && editingExpenseId) {
+      expenseFormRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    }
+  }, [showForm, editingExpenseId]);
 
   function startCreate() {
     setEditingExpense(null);
@@ -345,6 +362,17 @@ export default function TripExpenses({
         )}
       </section>
 
+      <TripSettlements
+        tripId={tripId}
+        currency={currency}
+        viewerId={viewerId}
+        members={members}
+        membersLoading={loading}
+        canChangeSettlements={canChangeSettlements}
+        isFinalSettlement={isFinalSettlement}
+        onChanged={() => setRefreshVersion((version) => version + 1)}
+      />
+
       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -365,24 +393,26 @@ export default function TripExpenses({
         </div>
 
         {showForm && (
-          <ExpenseForm
-            key={editingExpense?.id ?? "new-expense"}
-            tripId={tripId}
-            currency={currency}
-            members={members.filter((member) => member.isActiveMember)}
-            initialExpense={editingExpense}
-            onCancel={() => {
-              setShowForm(false);
-              setEditingExpense(null);
-            }}
-            onSaved={(message) => {
-              setShowForm(false);
-              setEditingExpense(null);
-              setNotice(message);
-              setRefreshVersion((version) => version + 1);
-            }}
-            setError={setError}
-          />
+          <div ref={expenseFormRef} className="scroll-mt-6">
+            <ExpenseForm
+              key={editingExpense?.id ?? "new-expense"}
+              tripId={tripId}
+              currency={currency}
+              members={members.filter((member) => member.isActiveMember)}
+              initialExpense={editingExpense}
+              onCancel={() => {
+                setShowForm(false);
+                setEditingExpense(null);
+              }}
+              onSaved={(message) => {
+                setShowForm(false);
+                setEditingExpense(null);
+                setNotice(message);
+                setRefreshVersion((version) => version + 1);
+              }}
+              setError={setError}
+            />
+          </div>
         )}
 
         <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
@@ -586,6 +616,14 @@ export default function TripExpenses({
                     </dt>
                     <dd className="mt-1 font-semibold text-slate-900">
                       {formatMoney(member.netPosition, currency)}
+                    </dd>
+                  </div>
+                  <div className="col-span-2">
+                    <dt className="text-slate-500">
+                      Adjusted net position after completed payments
+                    </dt>
+                    <dd className="mt-1 font-semibold text-slate-900">
+                      {formatMoney(member.adjustedNetPosition, currency)}
                     </dd>
                   </div>
                   <div className="col-span-2">

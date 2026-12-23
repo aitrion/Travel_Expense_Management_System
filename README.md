@@ -13,15 +13,19 @@ A full-stack web application built with Next.js, TypeScript, and MongoDB to help
 - Secure password hashing using bcrypt.
 - NextAuth Credentials authentication with JWT sessions.
 - Email OTP verification for new accounts.
+- Email OTP password reset with rate limits and password-change session invalidation.
+- Browser-session authentication cookies.
 - OTP expiration, attempt limits, and resend cooldown.
 - Protected pages and authenticated API routes.
 
 ### 2. User Profile Management
 - Update personal information and mobile number.
 - Upload profile photos using Cloudinary.
-- Save UPI ID and upload an existing UPI QR code.
-- Configure payment information visibility.
-- Per-trip payment privacy settings.
+- Save a UPI ID and registered phone number. The application generates UPI payment links and QR codes from the saved UPI ID; settlement links and QR codes can include the exact amount for INR payments. QR images are not uploaded.
+- Set payment visibility for new trip memberships and configure privacy separately for each trip:
+  - **Private:** trip members cannot view payment details.
+  - **Trip Members:** active members of that trip can view payment details.
+  - **Receiving Only:** details are available to members only for a pending settlement payable to that user.
 
 ### 3. Trip Management
 - Create and manage trips.
@@ -68,7 +72,16 @@ Only the selected participants are charged for each expense. Everyone's individu
 - End an active trip with confirmation.
 - Mark the trip as completed.
 - Preserve trip expenses and summaries.
-- Prevent further financial modifications after completion.
+- Lock expense modifications after completion while keeping outstanding settlements available to record and confirm.
+- Completed or expired trips allow settlement activity; cancelled or archived trips do not accept settlement changes.
+
+### 8. Settlement Recording
+- Record full or partial payments between active trip members while a trip is upcoming or ongoing.
+- Generate a final settlement plan for completed or expired trips, showing amounts to pay and receive; partial payments can be made against an obligation.
+- Payments are made in an external UPI app, not processed by the application. The sender records a payment as **Pending**; the recipient can confirm or reject it, and only the sender can cancel their own pending payment. **Receiving Only** requires a pending settlement before payment details are shown.
+- Only confirmed settlements change adjusted balances. Pending, rejected, and cancelled payments do not reduce outstanding obligations, and original expense totals and shares remain unchanged.
+- View payment history, including sender, recipient, amount, date, and status, along with adjusted balances.
+- View available recipient UPI details and phone number, plus generated payment links and amount-specific QR codes for INR payments, subject to that trip's payment privacy settings.
 
 ## Technology Stack
 
@@ -160,10 +173,11 @@ Run the following commands before deploying changes:
 
 ```bash
 npm test
-npx tsc --noEmit
 npm run lint
 npm run build
 ```
+
+The production build also runs the TypeScript check.
 
 ## Deployment
 
@@ -186,32 +200,41 @@ travel-expense-management-system/
 │   ├── app/
 │   │   ├── (protected)/
 │   │   ├── api/
+│   │   ├── forgot-password/
+│   │   ├── invitations/
 │   │   ├── login/
 │   │   ├── register/
-│   │   └── verify-email/
+│   │   ├── verify-email/
+│   │   ├── favicon.ico
+│   │   ├── globals.css
+│   │   ├── layout.tsx
+│   │   └── page.tsx
 │   ├── components/
 │   ├── lib/
-│   └── models/
-├── .env.local
+│   ├── models/
+│   └── types/
+├── tests/
 ├── .gitignore
+├── AGENTS.md
+├── eslint.config.mjs
+├── next.config.ts
 ├── package.json
 ├── package-lock.json
-├── next.config.ts
 ├── tsconfig.json
 └── README.md
 ```
 
 ## Future Improvements
 
-- Settlement recording and payment completion tracking.
-- Further improvements to the mobile user experience.
-- Additional trip expense reports and features.
+- Exportable trip expense reports.
+- Additional trip expense analytics.
 
 ## Security
 
 - Authentication-protected application routes and APIs.
 - Secure password hashing.
 - Hashed email verification and invitation tokens.
+- Hashed, expiring password reset codes and one-time reset proofs.
 - Server-side authorization and validation.
 - Sensitive environment variables excluded from version control.
 

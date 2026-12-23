@@ -10,12 +10,32 @@ type TripsResponse = {
   error?: string;
 };
 
-const SECTIONS: { status: TripStatus; title: string; empty: string }[] = [
+const PRIMARY_SECTIONS: { status: TripStatus; title: string; empty: string }[] = [
   { status: "ongoing", title: "Ongoing", empty: "No trips are ongoing." },
   { status: "upcoming", title: "Upcoming", empty: "No upcoming trips." },
-  { status: "completed", title: "Completed", empty: "No completed trips." },
-  { status: "cancelled", title: "Cancelled", empty: "No trips are cancelled." },
 ];
+
+const SECONDARY_SECTIONS: {
+  view: "completed" | "cancelled";
+  status: TripStatus;
+  title: string;
+  empty: string;
+}[] = [
+  {
+    view: "completed",
+    status: "completed",
+    title: "Completed trips",
+    empty: "No completed trips.",
+  },
+  {
+    view: "cancelled",
+    status: "cancelled",
+    title: "Cancelled trips",
+    empty: "No trips are cancelled.",
+  },
+];
+
+type TripListView = "main" | "completed" | "cancelled" | "archived";
 
 function formatDate(value: string): string {
   return new Intl.DateTimeFormat(undefined, {
@@ -112,7 +132,7 @@ export default function TripList() {
   const [trips, setTrips] = useState<TripSummary[]>([]);
   const [archivedTrips, setArchivedTrips] = useState<TripSummary[]>([]);
   const [loading, setLoading] = useState(true);
-  const [showArchived, setShowArchived] = useState(false);
+  const [view, setView] = useState<TripListView>("main");
   const [error, setError] = useState("");
   const [actionError, setActionError] = useState("");
   const [restoringId, setRestoringId] = useState<string | null>(null);
@@ -177,7 +197,7 @@ export default function TripList() {
           left.startDate.localeCompare(right.startDate),
         ),
       );
-      setShowArchived(false);
+      setView("main");
     } catch {
       setActionError("We could not restore this trip right now.");
     } finally {
@@ -217,58 +237,52 @@ export default function TripList() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-xl font-semibold text-slate-900">
-            {showArchived ? "Archived Trips" : "My Trips"}
+            {view === "main"
+              ? "My Trips"
+              : view === "archived"
+                ? "Archived Trips"
+                : SECONDARY_SECTIONS.find((section) => section.view === view)
+                    ?.title}
           </h2>
           <p className="mt-1 text-sm text-slate-500">
-            {showArchived
-              ? "Archived trips are hidden from your normal trip list."
-              : "Your non-archived trips."}
+            {view === "main"
+              ? "Your ongoing and upcoming trips."
+              : view === "archived"
+                ? "Archived trips are hidden from your normal trip list."
+                : "Trips that are no longer active."}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setShowArchived((current) => !current)}
-          className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-white"
-        >
-          {showArchived ? "Back to My Trips" : "Archived Trips"}
-        </button>
+        {view !== "main" && (
+          <button
+            type="button"
+            onClick={() => setView("main")}
+            className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-white"
+          >
+            Back to My Trips
+          </button>
+        )}
       </div>
-      {showArchived ? (
-        archivedTrips.length === 0 ? (
-          <p className="rounded-xl border border-slate-200 bg-white px-5 py-4 text-sm text-slate-500">
-            You have no archived trips.
-          </p>
-        ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {archivedTrips.map((trip) => (
-              <ArchivedTripCard
-                key={trip.id}
-                trip={trip}
-                restoring={restoringId === trip.id}
-                onRestore={() => void restoreTrip(trip)}
-              />
-            ))}
-          </div>
-        )
-      ) : (
-        trips.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center">
-            <h2 className="text-xl font-semibold text-slate-900">
-              Your next trip starts here
-            </h2>
-            <p className="mt-2 text-sm text-slate-600">
-              Create a trip to keep its plans and shared expenses together.
-            </p>
-            <Link
-              href="/trips/new"
-              className="mt-6 inline-flex rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
-            >
-              Create your first trip
-            </Link>
-          </div>
-        ) : (
-          <div className="space-y-10">
-            {SECTIONS.map((section) => {
+      {view === "main" && (
+        <>
+          {trips.filter((trip) => trip.status === "ongoing" || trip.status === "upcoming")
+            .length === 0 && (
+            <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center">
+              <h2 className="text-xl font-semibold text-slate-900">
+                Your next trip starts here
+              </h2>
+              <p className="mt-2 text-sm text-slate-600">
+                Create a trip to keep its plans and shared expenses together.
+              </p>
+              <Link
+                href="/trips/new"
+                className="mt-6 inline-flex rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
+              >
+                Create a trip
+              </Link>
+            </div>
+          )}
+          <div className="space-y-8">
+            {PRIMARY_SECTIONS.map((section) => {
               const sectionTrips = trips.filter(
                 (trip) => trip.status === section.status,
               );
@@ -297,8 +311,77 @@ export default function TripList() {
               );
             })}
           </div>
-        )
+          <nav
+            aria-label="Other trip lists"
+            className="flex flex-wrap gap-3 border-t border-slate-200 pt-6"
+          >
+            {SECONDARY_SECTIONS.map((section) => {
+              const count = trips.filter(
+                (trip) => trip.status === section.status,
+              ).length;
+              return (
+                <button
+                  key={section.view}
+                  type="button"
+                  onClick={() => setView(section.view)}
+                  className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:border-indigo-200 hover:bg-indigo-50"
+                >
+                  {section.title} ({count})
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => setView("archived")}
+              className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:border-indigo-200 hover:bg-indigo-50"
+            >
+              Archived trips ({archivedTrips.length})
+            </button>
+          </nav>
+        </>
       )}
+      {view === "archived" &&
+        (archivedTrips.length === 0 ? (
+          <p className="rounded-xl border border-slate-200 bg-white px-5 py-4 text-sm text-slate-500">
+            You have no archived trips.
+          </p>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {archivedTrips.map((trip) => (
+              <ArchivedTripCard
+                key={trip.id}
+                trip={trip}
+                restoring={restoringId === trip.id}
+                onRestore={() => void restoreTrip(trip)}
+              />
+            ))}
+          </div>
+        ))}
+      {(view === "completed" || view === "cancelled") &&
+        SECONDARY_SECTIONS.filter((section) => section.view === view).map(
+          (section) => {
+            const sectionTrips = trips.filter(
+              (trip) => trip.status === section.status,
+            );
+            return sectionTrips.length === 0 ? (
+              <p
+                key={section.view}
+                className="rounded-xl border border-slate-200 bg-white px-5 py-4 text-sm text-slate-500"
+              >
+                {section.empty}
+              </p>
+            ) : (
+              <div
+                key={section.view}
+                className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+              >
+                {sectionTrips.map((trip) => (
+                  <TripCard key={trip.id} trip={trip} />
+                ))}
+              </div>
+            );
+          },
+        )}
     </div>
   );
 }

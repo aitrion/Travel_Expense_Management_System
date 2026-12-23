@@ -6,7 +6,10 @@ import {
   type ExpenseCategory,
 } from "@/lib/expense-validation";
 import { connectToDatabase } from "@/lib/mongodb";
-import { calculateTripExpenseSummary } from "@/lib/trip-expense-summary";
+import {
+  applySettlementAdjustments,
+  calculateTripExpenseSummary,
+} from "@/lib/trip-expense-summary";
 import { getUtcStartOfToday } from "@/lib/trip-lifecycle";
 import ExpenseModel from "@/models/Expense";
 import ExpenseSplitModel from "@/models/ExpenseSplit";
@@ -127,7 +130,7 @@ export async function GET(
           .lean()
           .exec(),
         SettlementModel.find({ trip: tripId })
-          .select("fromUser toUser")
+          .select("fromUser toUser amount status")
           .lean()
           .exec(),
       ]);
@@ -217,7 +220,16 @@ export async function GET(
       };
     };
 
-    const members = tripSummary.members.map((memberTotals) => {
+    const adjustedMembers = applySettlementAdjustments(
+      tripSummary.members,
+      settlements.map((settlement) => ({
+        fromUser: settlement.fromUser.toString(),
+        toUser: settlement.toUser.toString(),
+        amount: settlement.amount,
+        status: settlement.status,
+      })),
+    );
+    const members = adjustedMembers.map((memberTotals) => {
       const userId = memberTotals.userId;
       const user = usersById.get(userId);
       const memberSplits = splits.filter(
@@ -252,6 +264,7 @@ export async function GET(
         totalPaid: memberTotals.totalPaid,
         totalShare: memberTotals.totalShare,
         netPosition: memberTotals.netPosition,
+        adjustedNetPosition: memberTotals.adjustedNetPosition,
         participatedExpenseCount: memberSplits.length,
         categoryShares,
         history: [...memberSplits]
