@@ -7,6 +7,7 @@ import {
   calculateSettlementPlan,
   canConfirmFinalSettlement,
   canCreateTripSettlement,
+  canRemoveTripMember,
   canViewPaymentInformation,
   getSettlementActionStatus,
   getSettlementTransitionResult,
@@ -30,6 +31,14 @@ test("active trips allow flexible partial payments between members", () => {
   );
   assert.equal(isPositivePaiseAmount(0), false);
   assert.equal(isPositivePaiseAmount(1.5), false);
+});
+
+test("members cannot be removed while balances or pending settlements remain", () => {
+  assert.equal(canRemoveTripMember(0, false), true);
+  assert.equal(canRemoveTripMember(1, false), false);
+  assert.equal(canRemoveTripMember(-1, false), false);
+  assert.equal(canRemoveTripMember(0, true), false);
+  assert.equal(canRemoveTripMember(Number.MAX_SAFE_INTEGER + 1, false), false);
 });
 
 test("final bill minimizes transactions and supports multiple recipients", () => {

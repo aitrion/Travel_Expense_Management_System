@@ -229,6 +229,17 @@ export function canCreateTripSettlement(
   );
 }
 
+export function canRemoveTripMember(
+  netPosition: number,
+  hasPendingSettlement: boolean,
+): boolean {
+  return (
+    Number.isSafeInteger(netPosition) &&
+    netPosition === 0 &&
+    !hasPendingSettlement
+  );
+}
+
 export function canConfirmFinalSettlement(
   balances: SettlementBalance[],
   fromUser: string,

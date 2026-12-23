@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import { NextResponse } from "next/server";
 import { getAuthenticatedUser } from "@/lib/auth-session";
 import { connectToDatabase } from "@/lib/mongodb";
+import { canPermanentlyDeleteTrip } from "@/lib/trip-lifecycle";
 import ExpenseModel from "@/models/Expense";
 import ExpenseSplitModel from "@/models/ExpenseSplit";
 import InvitationModel from "@/models/Invitation";
@@ -17,6 +18,7 @@ const PRIVATE_HEADERS = { "Cache-Control": "private, no-store" };
 type DeleteOutcome =
   | "not-found"
   | "forbidden"
+  | "not-archived"
   | "financial-records"
   | "deleted";
 
@@ -68,10 +70,14 @@ export async function DELETE(
       }
 
       const trip = await TripModel.findById(tripId)
-        .select("_id")
+        .select("_id archivedAt")
         .session(transactionSession)
         .exec();
       if (!trip) {
+        return;
+      }
+      if (!canPermanentlyDeleteTrip(trip.archivedAt)) {
+        outcome = "not-archived";
         return;
       }
 
@@ -111,6 +117,12 @@ export async function DELETE(
       return jsonResponse(
         { error: "Only trip admins can permanently delete a trip." },
         403,
+      );
+    }
+    if (outcome === "not-archived") {
+      return jsonResponse(
+        { error: "Archive this trip before permanently deleting it." },
+        409,
       );
     }
     if (outcome === "financial-records") {

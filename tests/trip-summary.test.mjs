@@ -5,6 +5,7 @@ import {
   calculateTripExpenseSummary,
 } from "../src/lib/trip-expense-summary.ts";
 import {
+  canPermanentlyDeleteTrip,
   canCompleteTrip,
   canModifyTrip,
   canModifyTripSettlement,
@@ -98,6 +99,15 @@ test("settlements remain eligible after completion or expiry, but not after canc
   assert.equal(
     canModifyTripSettlement(archivedTrip.status, archivedTrip.archivedAt),
     false,
+  );
+});
+
+test("permanent deletion requires an archived trip", () => {
+  assert.equal(canPermanentlyDeleteTrip(undefined), false);
+  assert.equal(canPermanentlyDeleteTrip(null), false);
+  assert.equal(
+    canPermanentlyDeleteTrip(new Date("2026-12-21T00:00:00.000Z")),
+    true,
   );
 });
 

@@ -50,3 +50,9 @@ export function canModifyTripSettlement(
 ): boolean {
   return status !== "cancelled" && !archivedAt;
 }
+
+export function canPermanentlyDeleteTrip(
+  archivedAt: Date | null | undefined,
+): boolean {
+  return archivedAt != null;
+}
