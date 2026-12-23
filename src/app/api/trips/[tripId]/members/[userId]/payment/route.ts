@@ -5,6 +5,12 @@ import { getAuthenticatedUser } from "@/lib/auth-session";
 import { connectToDatabase } from "@/lib/mongodb";
 import { createUpiPaymentUri, UPI_ID_PATTERN } from "@/lib/profile";
 import { getTripMemberPaymentVisibility } from "@/lib/trip-payment-privacy";
+import {
+  buildPaymentInfoPayload,
+  canViewPaymentInformation,
+  hasPaymentContact,
+  normalizePaymentContacts,
+} from "@/lib/settlement-workflow";
 import SettlementModel from "@/models/Settlement";
 import TripMemberModel from "@/models/TripMember";
 import TripModel from "@/models/Trip";
@@ -44,6 +50,19 @@ export async function GET(
   if (settlementId && !isObjectId(settlementId)) {
     return jsonResponse({ error: "Payment information not found." }, 404);
   }
+  const requestedAmount = new URL(request.url).searchParams.get("amountPaise");
+  const requestedAmountPaise =
+    requestedAmount && /^\d+$/.test(requestedAmount)
+      ? Number(requestedAmount)
+      : null;
+  if (
+    requestedAmount !== null &&
+    (!requestedAmountPaise ||
+      !Number.isSafeInteger(requestedAmountPaise) ||
+      requestedAmountPaise <= 0)
+  ) {
+    return jsonResponse({ error: "Payment amount is invalid." }, 400);
+  }
 
   try {
     await connectToDatabase();
@@ -70,7 +89,7 @@ export async function GET(
           .select("_id user paymentVisibility")
           .exec(),
         UserModel.findById(userId)
-          .select("name upiId")
+          .select("name upiId mobileNumber")
           .exec(),
       ]);
 
@@ -80,11 +99,7 @@ export async function GET(
 
     const paymentVisibility =
       await getTripMemberPaymentVisibility(recipientMembership);
-    if (!paymentVisibility || paymentVisibility === "private") {
-      return jsonResponse({ error: "Payment information not found." }, 404);
-    }
-
-    if (!recipient.upiId || !UPI_ID_PATTERN.test(recipient.upiId)) {
+    if (!paymentVisibility) {
       return jsonResponse({ error: "Payment information not found." }, 404);
     }
 
@@ -109,35 +124,61 @@ export async function GET(
         ? settlement.amount
         : null;
     if (
-      paymentVisibility === "receiving_only" &&
-      settlementAmountPaise === null
+      !canViewPaymentInformation(
+        paymentVisibility,
+        settlementAmountPaise !== null,
+      )
     ) {
-      return jsonResponse({ error: "Payment information not found." }, 404);
+      return jsonResponse(
+        {
+          error:
+            paymentVisibility === "receiving_only"
+              ? "This member's privacy setting requires a pending payment before their details can be shown."
+              : "Payment details are unavailable under this member's privacy setting.",
+          requiresPendingSettlement: paymentVisibility === "receiving_only",
+        },
+        paymentVisibility === "receiving_only" ? 403 : 404,
+      );
     }
 
-    const amountPaise =
-      trip.currency === "INR" && settlementAmountPaise !== null
-        ? settlementAmountPaise
-        : undefined;
-    const paymentUri = createUpiPaymentUri(
-      recipient.upiId,
-      recipient.name,
-      amountPaise,
+    const contacts = normalizePaymentContacts(
+      recipient.upiId && UPI_ID_PATTERN.test(recipient.upiId)
+        ? recipient.upiId
+        : null,
+      recipient.mobileNumber,
     );
-    const qrCodeDataUrl = await QRCode.toDataURL(paymentUri, {
-      errorCorrectionLevel: "M",
-      margin: 2,
-      width: 240,
-    });
+    if (!hasPaymentContact(contacts)) {
+      return jsonResponse(
+        { error: "This member has not added payment details to their profile." },
+        404,
+      );
+    }
+
+    const amountPaise = settlementAmountPaise ?? requestedAmountPaise;
+    const paymentUri =
+      contacts.upiId === null
+        ? null
+        : createUpiPaymentUri(
+            contacts.upiId,
+            recipient.name,
+            trip.currency === "INR" ? amountPaise ?? undefined : undefined,
+          );
+    const qrCodeDataUrl = paymentUri
+      ? await QRCode.toDataURL(paymentUri, {
+          errorCorrectionLevel: "M",
+          margin: 2,
+          width: 240,
+        })
+      : null;
 
     return jsonResponse({
-      paymentInfo: {
-        upiId: recipient.upiId,
-        paymentUri,
+      paymentInfo: buildPaymentInfoPayload(
+        contacts,
         qrCodeDataUrl,
-        amountPaise: amountPaise ?? null,
-        currency: amountPaise ? "INR" : null,
-      },
+        paymentUri,
+        amountPaise ?? null,
+        amountPaise !== null ? trip.currency : null,
+      ),
     });
   } catch {
     console.error("Trip payment information could not be loaded.");

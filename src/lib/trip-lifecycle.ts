@@ -43,3 +43,10 @@ export function canModifyTrip(
     !isTripCompleted(status, endDate, now)
   );
 }
+
+export function canModifyTripSettlement(
+  status: TripLifecycleStatus,
+  archivedAt: Date | null | undefined,
+): boolean {
+  return status !== "cancelled" && !archivedAt;
+}

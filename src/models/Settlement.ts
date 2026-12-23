@@ -2,7 +2,11 @@ import "server-only";
 
 import mongoose from "mongoose";
 
-export type SettlementStatus = "pending" | "completed" | "cancelled";
+export type SettlementStatus =
+  | "pending"
+  | "completed"
+  | "cancelled"
+  | "rejected";
 
 export interface Settlement {
   trip: mongoose.Types.ObjectId;
@@ -45,7 +49,7 @@ const SettlementSchema = new mongoose.Schema<Settlement>(
     },
     status: {
       type: String,
-      enum: ["pending", "completed", "cancelled"],
+      enum: ["pending", "completed", "cancelled", "rejected"],
       default: "pending",
     },
     paymentMethod: {

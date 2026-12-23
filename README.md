@@ -13,6 +13,8 @@ A full-stack web application built with Next.js, TypeScript, and MongoDB to help
 - Secure password hashing using bcrypt.
 - NextAuth Credentials authentication with JWT sessions.
 - Email OTP verification for new accounts.
+- Email OTP password reset with rate limits and password-change session invalidation.
+- Browser-session authentication cookies.
 - OTP expiration, attempt limits, and resend cooldown.
 - Protected pages and authenticated API routes.
 
@@ -69,6 +71,12 @@ Only the selected participants are charged for each expense. Everyone's individu
 - Mark the trip as completed.
 - Preserve trip expenses and summaries.
 - Prevent further financial modifications after completion.
+
+### 8. Settlement Recording
+- Record flexible partial payments between active trip members while a trip is active.
+- Generate a final payment plan after trip completion and recalculate remaining obligations from confirmed payments.
+- Let recipients confirm or reject payments; senders can cancel pending payments.
+- View payment history, adjusted balances, UPI payment details, and registered phone numbers according to trip payment privacy settings.
 
 ## Technology Stack
 
@@ -187,6 +195,7 @@ travel-expense-management-system/
 │   │   ├── (protected)/
 │   │   ├── api/
 │   │   ├── login/
+│   │   ├── forgot-password/
 │   │   ├── register/
 │   │   └── verify-email/
 │   ├── components/
@@ -212,6 +221,7 @@ travel-expense-management-system/
 - Authentication-protected application routes and APIs.
 - Secure password hashing.
 - Hashed email verification and invitation tokens.
+- Hashed, expiring password reset codes and one-time reset proofs.
 - Server-side authorization and validation.
 - Sensitive environment variables excluded from version control.
 

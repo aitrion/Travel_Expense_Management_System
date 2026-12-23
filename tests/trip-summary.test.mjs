@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { calculateTripExpenseSummary } from "../src/lib/trip-expense-summary.ts";
+import {
+  applySettlementAdjustments,
+  calculateTripExpenseSummary,
+} from "../src/lib/trip-expense-summary.ts";
 import {
   canCompleteTrip,
   canModifyTrip,
+  canModifyTripSettlement,
   isTripCompleted,
 } from "../src/lib/trip-lifecycle.ts";
 
@@ -55,4 +59,92 @@ test("completed and expired trips cannot be ended or modified", () => {
   assert.equal(canModifyTrip("completed", null, currentEndDate, now), false);
   assert.equal(canModifyTrip("ongoing", null, pastEndDate, now), false);
   assert.equal(canModifyTrip("ongoing", null, currentEndDate, now), true);
+});
+
+test("settlements remain eligible after completion or expiry, but not after cancellation or archiving", () => {
+  const completedTrip = {
+    status: "completed",
+    archivedAt: null,
+    endDate: pastEndDate,
+  };
+  const expiredTrip = {
+    status: "ongoing",
+    archivedAt: null,
+    endDate: pastEndDate,
+  };
+  const cancelledTrip = {
+    status: "cancelled",
+    archivedAt: null,
+    endDate: currentEndDate,
+  };
+  const archivedTrip = {
+    status: "ongoing",
+    archivedAt: new Date("2026-12-21T00:00:00.000Z"),
+    endDate: currentEndDate,
+  };
+
+  assert.equal(
+    canModifyTripSettlement(completedTrip.status, completedTrip.archivedAt),
+    true,
+  );
+  assert.equal(
+    canModifyTripSettlement(expiredTrip.status, expiredTrip.archivedAt),
+    true,
+  );
+  assert.equal(
+    canModifyTripSettlement(cancelledTrip.status, cancelledTrip.archivedAt),
+    false,
+  );
+  assert.equal(
+    canModifyTripSettlement(archivedTrip.status, archivedTrip.archivedAt),
+    false,
+  );
+});
+
+test("only completed settlements adjust member net positions", () => {
+  const members = [
+    { userId: "sender", netPosition: 12000 },
+    { userId: "recipient", netPosition: -12000 },
+  ];
+  const adjusted = applySettlementAdjustments(members, [
+    {
+      fromUser: "sender",
+      toUser: "recipient",
+      amount: 3000,
+      status: "completed",
+    },
+    {
+      fromUser: "sender",
+      toUser: "recipient",
+      amount: 1500,
+      status: "completed",
+    },
+    {
+      fromUser: "sender",
+      toUser: "recipient",
+      amount: 2000,
+      status: "pending",
+    },
+    {
+      fromUser: "recipient",
+      toUser: "sender",
+      amount: 1000,
+      status: "cancelled",
+    },
+    {
+      fromUser: "recipient",
+      toUser: "sender",
+      amount: 800,
+      status: "rejected",
+    },
+  ]);
+
+  assert.deepEqual(
+    adjusted.map((member) => member.adjustedNetPosition),
+    [16500, -16500],
+  );
+  assert.deepEqual(
+    adjusted.map((member) => member.netPosition),
+    [12000, -12000],
+  );
 });

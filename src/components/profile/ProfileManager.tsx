@@ -166,7 +166,9 @@ function ProfileAvatar({
       role="img"
       aria-label={avatar ? `${name}'s profile photo` : `${name}'s initials`}
       className={`flex shrink-0 items-center justify-center rounded-full bg-indigo-100 bg-cover bg-center font-semibold text-indigo-800 ${
-        large ? "h-64 w-64 text-6xl sm:h-72 sm:w-72" : "h-20 w-20 text-xl"
+        large
+          ? "h-52 w-52 text-5xl sm:h-72 sm:w-72 sm:text-6xl"
+          : "h-20 w-20 text-xl"
       }`}
       style={avatarStyle}
     >
@@ -543,14 +545,28 @@ export default function ProfileManager() {
               />
               {editing && (
                 <div className="flex flex-wrap justify-center gap-2 sm:justify-start">
-                  <button
-                    type="button"
-                    onClick={() => avatarInputRef.current?.click()}
-                    disabled={saving}
-                    className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                  <label
+                    htmlFor="profile-photo"
+                    role="button"
+                    tabIndex={saving ? -1 : 0}
+                    aria-disabled={saving}
+                    onKeyDown={(event) => {
+                      if (
+                        !saving &&
+                        (event.key === "Enter" || event.key === " ")
+                      ) {
+                        event.preventDefault();
+                        avatarInputRef.current?.click();
+                      }
+                    }}
+                    className={`rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 ${
+                      saving
+                        ? "cursor-not-allowed opacity-60"
+                        : "cursor-pointer hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-200"
+                    }`}
                   >
                     Change Photo
-                  </button>
+                  </label>
                   {profile.avatar && !avatarRemovalPending && !avatarFile && (
                     <button
                       type="button"
@@ -632,15 +648,6 @@ export default function ProfileManager() {
               </p>
             </div>
           </div>
-          <span
-            className={`w-fit rounded-full px-3 py-1 text-xs font-semibold ${
-              profile.isEmailVerified
-                ? "bg-emerald-50 text-emerald-700"
-                : "bg-amber-50 text-amber-700"
-            }`}
-          >
-            Email {profile.isEmailVerified ? "verified" : "not verified"}
-          </span>
         </div>
 
         {(error || success || copyStatus) && (
@@ -933,15 +940,15 @@ export default function ProfileManager() {
         >
           <div
             onClick={(event) => event.stopPropagation()}
-            className="relative flex max-h-full max-w-full items-center justify-center rounded-2xl bg-white p-5 shadow-2xl"
+            className="relative flex max-h-[calc(100dvh-2rem)] max-w-[calc(100vw-2rem)] items-center justify-center overflow-auto rounded-2xl bg-white p-4 shadow-2xl sm:p-5"
           >
             <button
               type="button"
               onClick={() => setPhotoPreviewOpen(false)}
               aria-label="Close profile photo preview"
-              className="absolute right-2 top-2 z-10 rounded-full bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 shadow hover:bg-slate-100"
+              className="absolute right-2 top-2 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white text-2xl font-medium leading-none text-slate-700 shadow hover:bg-slate-100"
             >
-              Close
+              ×
             </button>
             <ProfileAvatar
               name={visibleProfile.name}
