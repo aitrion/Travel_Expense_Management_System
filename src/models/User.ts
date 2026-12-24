@@ -11,6 +11,7 @@ export interface User {
   avatar?: string;
   avatarStorageId?: string;
   isEmailVerified: boolean;
+  sessionVersion: number;
   mobileNumber?: string;
   isPhoneVerified: boolean;
   upiId?: string;
@@ -47,6 +48,11 @@ const UserSchema = new mongoose.Schema<User>(
     isEmailVerified: {
       type: Boolean,
       default: false,
+    },
+    sessionVersion: {
+      type: Number,
+      default: 0,
+      min: 0,
     },
     mobileNumber: {
       type: String,

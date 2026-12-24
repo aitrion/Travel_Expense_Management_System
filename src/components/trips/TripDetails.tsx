@@ -407,6 +407,10 @@ export default function TripDetails({
               trip.status !== "cancelled" &&
               !isCompleted
             }
+            canChangeSettlements={
+              !trip.archived && trip.status !== "cancelled"
+            }
+            isFinalSettlement={isCompleted}
           />
 
           {!trip.archived && (

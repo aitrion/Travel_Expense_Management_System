@@ -6,7 +6,7 @@ import { authOptions } from "@/lib/auth";
 
 export async function getAuthenticatedUser() {
   const session = await getServerSession(authOptions);
-  return session?.user ?? null;
+  return session?.user?.id ? session.user : null;
 }
 
 export async function requireAuthenticatedUser() {

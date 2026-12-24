@@ -48,6 +48,32 @@ test("equal split distributes remainder paise deterministically", () => {
   assert.equal(shares.reduce((sum, share) => sum + share.shareAmount, 0), 10000);
 });
 
+test("changing participants recalculates paise shares without coupling the payer", () => {
+  const payerId = "P";
+  const originalParticipants = ["A", "B", "C"];
+  const updatedParticipants = ["A", "C", "D"];
+  const originalShares = calculateEqualShares(101, originalParticipants);
+  const updatedShares = calculateEqualShares(101, updatedParticipants);
+
+  assert.deepEqual(
+    originalShares.map(({ userId }) => userId),
+    originalParticipants,
+  );
+  assert.deepEqual(
+    originalShares.map(({ shareAmount }) => shareAmount),
+    [34, 34, 33],
+  );
+  assert.deepEqual(
+    updatedShares.map(({ userId }) => userId),
+    updatedParticipants,
+  );
+  assert.deepEqual(
+    updatedShares.map(({ shareAmount }) => shareAmount),
+    [34, 34, 33],
+  );
+  assert.equal(updatedShares.some(({ userId }) => userId === payerId), false);
+});
+
 test("custom split accepts exact amounts and rejects an incorrect total", () => {
   assert.deepEqual(
     calculateCustomShares(10000, ["A", "B"], { A: "60", B: "40" }),

@@ -7,8 +7,10 @@ import {
   type ProfileData,
   type ProfilePaymentData,
 } from "@/types/profile";
+import { createUpiPaymentUri } from "@/lib/upi-payment";
 
 export { UPI_ID_PATTERN };
+export { createUpiPaymentUri } from "@/lib/upi-payment";
 
 function getSafeAvatarUrl(avatar: string | undefined): string | null {
   if (!avatar || avatar.length > 2048) {
@@ -25,24 +27,6 @@ function getSafeAvatarUrl(avatar: string | undefined): string | null {
   } catch {
     return null;
   }
-}
-
-export function createUpiPaymentUri(
-  upiId: string,
-  name: string,
-  amountPaise?: number,
-): string {
-  const params = new URLSearchParams({
-    pa: upiId,
-    pn: name,
-  });
-
-  if (amountPaise && Number.isSafeInteger(amountPaise) && amountPaise > 0) {
-    params.set("am", (amountPaise / 100).toFixed(2));
-    params.set("cu", "INR");
-  }
-
-  return `upi://pay?${params.toString()}`;
 }
 
 export async function serializeProfile(

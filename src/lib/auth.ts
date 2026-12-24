@@ -5,6 +5,7 @@ import NextAuth, { type NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import UserModel from "@/models/User";
 import { connectToDatabase } from "@/lib/mongodb";
+import { isAuthSessionVersionCurrent } from "@/lib/auth-session-version";
 
 export const authOptions: NextAuthOptions = {
   get secret() {
@@ -67,6 +68,32 @@ export const authOptions: NextAuthOptions = {
     }),
   ],
   callbacks: {
+    async jwt({ token, user }) {
+      const userId = user?.id ?? token.sub;
+      if (!userId) {
+        return token;
+      }
+
+      await connectToDatabase();
+      const currentUser = await UserModel.findById(userId)
+        .select("sessionVersion")
+        .lean()
+        .exec();
+      if (!currentUser) {
+        throw new Error("The user session is no longer valid.");
+      }
+
+      const currentVersion = currentUser.sessionVersion ?? 0;
+      if (
+        !user &&
+        !isAuthSessionVersionCurrent(token.sessionVersion, currentVersion)
+      ) {
+        throw new Error("The user session has been revoked.");
+      }
+
+      token.sessionVersion = currentVersion;
+      return token;
+    },
     async session({ session, token }) {
       if (session.user && token.sub) {
         session.user.id = token.sub;
